@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CRUCE TV - 90s</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background-color: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        /* Contenedor del video - ocupa toda la pantalla */
+        #video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            overflow: hidden;
+            background: #000;
+        }
+        
+        /* Video nativo - ajuste inteligente sin cortes */
+        #native-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain !important;
+            background: #000;
+        }
+        
+        /* Capa overlay con z-index extremadamente alto */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2147483647 !important;
+            pointer-events: none;
+        }
+        
+        /* Logo - SUBIDO y CORRIDO hacia la DERECHA para tapar logo de MTV */
+        .logo {
+            position: fixed;
+            top: 5px;
+            right: auto;
+            left: 55px;
+            bottom: auto;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 5px 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(0, 255, 204, 0.6);
+            opacity: 0.96;
+            z-index: 2147483647 !important;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        
+        .logo img {
+            height: 36px;
+            width: auto;
+            display: block;
+            filter: drop-shadow(0 0 3px rgba(0,255,204,0.4));
+        }
+        
+        /* Reloj digital - BAJADO y CORRIDO hacia la IZQUIERDA */
+        .time-display {
+            position: fixed;
+            bottom: 25px;
+            left: 20px;
+            right: auto;
+            top: auto;
+            background: rgba(10, 10, 26, 0.85);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            color: #00f0ff;
+            border: 1px solid rgba(0, 240, 255, 0.6);
+            letter-spacing: 1px;
+            z-index: 2147483647 !important;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            pointer-events: none;
+            font-family: monospace;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+        }
+        
+        .time {
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+        
+        .date {
+            font-size: 0.6rem;
+            color: #ff00a0;
+        }
+        
+        /* Banner redes sociales */
+        .social-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(90deg, rgba(255, 0, 100, 0.95), rgba(180, 0, 255, 0.95));
+            border-top: 3px solid rgba(0, 255, 255, 0.9);
+            padding: 14px 0;
+            z-index: 2147483647 !important;
+            opacity: 0;
+            transform: translateY(100%);
+            transition: all 0.6s ease;
+            text-align: center;
+            box-shadow: 0 -5px 25px rgba(255, 0, 100, 0.6);
+            backdrop-filter: blur(10px);
+            pointer-events: none;
+        }
+        
+        .social-banner.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .social-banner p {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #ffffff;
+            letter-spacing: 1px;
+            margin: 0;
+            padding: 0 20px;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.3);
+        }
+        
+        .social-banner .highlight {
+            color: #00ffcc;
+        }
+        
+        /* Banner próximo video - esquina superior derecha */
+        .next-video-banner {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            left: auto;
+            background: rgba(10, 10, 26, 0.9);
+            padding: 8px 14px;
+            border-radius: 8px;
+            z-index: 2147483647 !important;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.5s ease;
+            border: 1px solid rgba(255, 0, 200, 0.8);
+            backdrop-filter: blur(8px);
+            max-width: 220px;
+            text-align: right;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .next-video-banner.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .next-video-banner p {
+            margin: 0;
+            font-size: 0.8rem;
+            color: #ff00a0;
+        }
+        
+        .next-video-banner .video-title {
+            font-weight: bold;
+            color: #00f0ff;
+            margin-top: 3px;
+            font-size: 0.9rem;
+        }
+        
+        /* Bloqueador de interacción */
+        .video-blocker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            background: transparent;
+            pointer-events: none;
+        }
+        
+        /* Responsive - ajustes específicos */
+        @media (max-width: 768px) {
+            .logo {
+                top: 4px;
+                left: 45px;
+                padding: 4px 8px;
+            }
+            .logo img {
+                height: 30px;
+            }
+            .time-display {
+                bottom: 20px;
+                left: 15px;
+                padding: 6px 12px;
+            }
+            .time {
+                font-size: 0.9rem;
+            }
+            .date {
+                font-size: 0.55rem;
+            }
+            .social-banner p {
+                font-size: 1.1rem;
+            }
+            .next-video-banner {
+                top: 15px;
+                right: 15px;
+                max-width: 180px;
+                padding: 6px 10px;
+            }
+            .next-video-banner .video-title {
+                font-size: 0.8rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .logo {
+                top: 3px;
+                left: 38px;
+                padding: 3px 7px;
+                border-radius: 6px;
+            }
+            .logo img {
+                height: 26px;
+            }
+            .time-display {
+                bottom: 18px;
+                left: 12px;
+                padding: 5px 10px;
+                border-radius: 8px;
+            }
+            .time {
+                font-size: 0.75rem;
+            }
+            .date {
+                font-size: 0.45rem;
+            }
+            .social-banner p {
+                font-size: 0.85rem;
+                padding: 0 10px;
+            }
+            .next-video-banner {
+                top: 12px;
+                right: 12px;
+                max-width: 150px;
+                padding: 5px 8px;
+            }
+            .next-video-banner .video-title {
+                font-size: 0.7rem;
+            }
+        }
+        
+        /* Para pantallas muy pequeñas en landscape */
+        @media (max-width: 900px) and (orientation: landscape) {
+            .logo {
+                top: 2px;
+                left: 40px;
+                padding: 2px 6px;
+            }
+            .logo img {
+                height: 22px;
+            }
+            .time-display {
+                bottom: 12px;
+                left: 12px;
+                padding: 4px 8px;
+            }
+            .time {
+                font-size: 0.7rem;
+            }
+            .date {
+                font-size: 0.4rem;
+            }
+        }
+        
+        /* Para tablets */
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .logo {
+                top: 6px;
+                left: 60px;
+            }
+            .logo img {
+                height: 38px;
+            }
+            .time-display {
+                bottom: 22px;
+                left: 18px;
+            }
+        }
+        
+        /* Ocultar scrollbars */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="video-container">
+        <video id="native-video" 
+               src="https://ia801500.us.archive.org/13/items/music-videos-MTVBrasil-Naninha/DaneTV%20MTV%20BR%20Naninha%201.mp4" 
+               autoplay 
+               muted 
+               loop 
+               playsinline
+               webkit-playsinline
+               disablePictureInPicture
+               controlslist="nodownload nofullscreen noremoteplayback">
+            Tu navegador no soporta reproducción de video.
+        </video>
+        <div class="video-blocker"></div>
+    </div>
+    
+    <!-- UI: Logo arriba-derecha, Reloj abajo-izquierda -->
+    <div class="overlay">
+        <div class="logo">
+            <img src="https://i.postimg.cc/3w2z5sm6/transparente.png" alt="CRUCE TV">
+        </div>
+        
+        <div class="time-display">
+            <div class="time" id="current-time">00:00:00</div>
+            <div class="date" id="current-date">01/01/2023</div>
+        </div>
+        
+        <div class="social-banner" id="social-banner">
+            <p>SÍGUENOS EN NUESTRAS <span class="highlight">REDES SOCIALES</span> @CRUCERADIO</p>
+        </div>
+        
+        <div class="next-video-banner" id="next-video-banner">
+            <p>LUEGO VIENE...</p>
+            <div class="video-title" id="next-video-title">MTV 90s - Naninha</div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración
+        const BANNER_DURATION = 30000;
+        const BANNER_INTERVAL = 20 * 60 * 1000;
+        const NEXT_VIDEO_BANNER_DURATION = 10000;
+        
+        // Elementos
+        const currentTimeDisplay = document.getElementById('current-time');
+        const currentDateDisplay = document.getElementById('current-date');
+        const socialBanner = document.getElementById('social-banner');
+        const nextVideoBanner = document.getElementById('next-video-banner');
+        const nextVideoTitle = document.getElementById('next-video-title');
+        const videoElement = document.getElementById('native-video');
+        const logoElement = document.querySelector('.logo');
+        const timeDisplayElement = document.querySelector('.time-display');
+        
+        // Función para ajustar el logo exactamente sobre el logo de MTV
+        function adjustLogoPosition() {
+            if (!logoElement) return;
+            
+            const isMobile = window.innerWidth <= 768;
+            const isLandscape = window.innerWidth > window.innerHeight;
+            const isSmallMobile = window.innerWidth <= 480;
+            
+            if (isSmallMobile) {
+                logoElement.style.top = '3px';
+                logoElement.style.left = '40px';
+                logoElement.style.padding = '3px 7px';
+            } else if (isMobile) {
+                if (isLandscape) {
+                    logoElement.style.top = '2px';
+                    logoElement.style.left = '48px';
+                    logoElement.style.padding = '2px 6px';
+                } else {
+                    logoElement.style.top = '4px';
+                    logoElement.style.left = '48px';
+                    logoElement.style.padding = '4px 8px';
+                }
+            } else {
+                logoElement.style.top = '5px';
+                logoElement.style.left = '60px';
+                logoElement.style.padding = '5px 10px';
+            }
+            
+            const logoImg = logoElement.querySelector('img');
+            if (logoImg) {
+                if (isSmallMobile) {
+                    logoImg.style.height = '26px';
+                } else if (isMobile) {
+                    logoImg.style.height = '30px';
+                } else {
+                    logoImg.style.height = '36px';
+                }
+            }
+        }
+        
+        // Función para ajustar el reloj (bajado y a la izquierda)
+        function adjustTimePosition() {
+            if (!timeDisplayElement) return;
+            
+            const isMobile = window.innerWidth <= 768;
+            const isLandscape = window.innerWidth > window.innerHeight;
+            const isSmallMobile = window.innerWidth <= 480;
+            
+            if (isSmallMobile) {
+                timeDisplayElement.style.bottom = '18px';
+                timeDisplayElement.style.left = '12px';
+                timeDisplayElement.style.padding = '5px 10px';
+            } else if (isMobile) {
+                if (isLandscape) {
+                    timeDisplayElement.style.bottom = '12px';
+                    timeDisplayElement.style.left = '12px';
+                    timeDisplayElement.style.padding = '4px 8px';
+                } else {
+                    timeDisplayElement.style.bottom = '20px';
+                    timeDisplayElement.style.left = '15px';
+                    timeDisplayElement.style.padding = '6px 12px';
+                }
+            } else {
+                timeDisplayElement.style.bottom = '25px';
+                timeDisplayElement.style.left = '20px';
+                timeDisplayElement.style.padding = '8px 14px';
+            }
+        }
+        
+        // Función para ajustar el video
+        function adjustVideoForScreen() {
+            if (!videoElement) return;
+            videoElement.style.objectFit = 'contain';
+            
+            const windowWidth = window.innerWidth;
+            if (windowWidth < 480) {
+                videoElement.style.minHeight = '100%';
+                videoElement.style.minWidth = '100%';
+            }
+        }
+        
+        // Forzar pantalla completa REAL
+        function enterFullscreenKiosk() {
+            const docEl = document.documentElement;
+            const methods = [
+                docEl.requestFullscreen,
+                docEl.webkitRequestFullscreen,
+                docEl.msRequestFullscreen,
+                docEl.mozRequestFullScreen
+            ];
+            
+            for (let method of methods) {
+                if (method) {
+                    method.call(docEl).catch(err => {
+                        console.log("Intento de fullscreen:", err);
+                    });
+                    break;
+                }
+            }
+            
+            if (videoElement && videoElement.webkitEnterFullscreen) {
+                try {
+                    videoElement.webkitEnterFullscreen();
+                } catch(e) {}
+            }
+            
+            setTimeout(() => {
+                adjustLogoPosition();
+                adjustTimePosition();
+            }, 100);
+        }
+        
+        // Mantener fullscreen
+        let fullscreenInterval = null;
+        function maintainFullscreen() {
+            const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!isFullscreen) {
+                enterFullscreenKiosk();
+            }
+        }
+        
+        function startFullscreenWatcher() {
+            if (fullscreenInterval) clearInterval(fullscreenInterval);
+            fullscreenInterval = setInterval(maintainFullscreen, 500);
+        }
+        
+        // Asegurar que la UI siempre sea visible
+        function enforceUIVisibility() {
+            const overlay = document.querySelector('.overlay');
+            const logo = document.querySelector('.logo');
+            const timeDisplay = document.querySelector('.time-display');
+            const socialBannerEl = document.querySelector('.social-banner');
+            const nextBannerEl = document.querySelector('.next-video-banner');
+            
+            if (overlay) overlay.style.setProperty('z-index', '2147483647', 'important');
+            if (logo) logo.style.setProperty('z-index', '2147483647', 'important');
+            if (timeDisplay) timeDisplay.style.setProperty('z-index', '2147483647', 'important');
+            if (socialBannerEl) socialBannerEl.style.setProperty('z-index', '2147483647', 'important');
+            if (nextBannerEl) nextBannerEl.style.setProperty('z-index', '2147483647', 'important');
+            
+            if (logo) logo.style.display = 'flex';
+            if (timeDisplay) timeDisplay.style.display = 'flex';
+        }
+        
+        // Ocultar UI del móvil
+        function hideMobileUI() {
+            window.scrollTo(0, 0);
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+            
+            if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
+                window.screen.orientation.lock('landscape').catch(() => {});
+            }
+        }
+        
+        // Forzar reproducción
+        function forcePlayback() {
+            if (!videoElement) return;
+            videoElement.play().catch(() => {
+                videoElement.muted = true;
+                videoElement.play().catch(e => console.log("Playback error:", e));
+            });
+            
+            setTimeout(() => {
+                if (videoElement && videoElement.muted) {
+                    videoElement.muted = false;
+                }
+            }, 1500);
+        }
+        
+        // Actualizar hora
+        function updateDateTime() {
+            const now = new Date();
+            currentTimeDisplay.textContent = now.toLocaleTimeString('es-ES', { hour12: false });
+            currentDateDisplay.textContent = now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+        
+        // Mostrar banners
+        function showSocialBanner() {
+            socialBanner.classList.add('show');
+            setTimeout(() => socialBanner.classList.remove('show'), BANNER_DURATION);
+        }
+        
+        function showNextVideoBanner() {
+            nextVideoTitle.textContent = "MTV 90s - Naninha";
+            nextVideoBanner.classList.add('show');
+            setTimeout(() => nextVideoBanner.classList.remove('show'), NEXT_VIDEO_BANNER_DURATION);
+        }
+        
+        function startBanners() {
+            setTimeout(showSocialBanner, 2000);
+            setTimeout(showNextVideoBanner, 5000);
+            setInterval(showSocialBanner, BANNER_INTERVAL);
+            setInterval(showNextVideoBanner, 120000);
+        }
+        
+        // Bloquear teclas de escape
+        function blockAllEscapeKeys() {
+            document.addEventListener('keydown', function(e) {
+                const blocked = [
+                    'F11', 'Escape', 'F12', 'Home', 'Meta', 'Alt', 
+                    'F5', 'F6', 'F7', 'F8', 'F9', 'F10'
+                ];
+                if (blocked.includes(e.key) || 
+                    (e.ctrlKey && e.key === 'F') || 
+                    (e.ctrlKey && e.shiftKey && (e.key === 'F' || e.key === 'I' || e.key === 'C' || e.key === 'J')) ||
+                    (e.ctrlKey && e.key === 'r') ||
+                    (e.ctrlKey && e.key === 'R') ||
+                    e.key === 'F5' ||
+                    (e.ctrlKey && e.key === 'w')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            });
+            
+            document.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                return false;
+            });
+        }
+        
+        // Prevenir gestos táctiles
+        function blockTouchGestures() {
+            let touchStartX = 0, touchStartY = 0;
+            document.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: false });
+            
+            document.addEventListener('touchmove', (e) => {
+                const deltaX = e.touches[0].clientX - touchStartX;
+                const deltaY = e.touches[0].clientY - touchStartY;
+                if (touchStartX < 20 && deltaX > 10) e.preventDefault();
+                if (touchStartY < 20 && deltaY > 10) e.preventDefault();
+                if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) e.preventDefault();
+            }, { passive: false });
+        }
+        
+        // Mantener pantalla activa
+        function keepScreenOn() {
+            if ('wakeLock' in navigator) {
+                let wakeLock = null;
+                const requestLock = () => {
+                    navigator.wakeLock.request('screen').then(lock => {
+                        wakeLock = lock;
+                    }).catch(() => {});
+                };
+                requestLock();
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && !wakeLock) requestLock();
+                });
+            }
+        }
+        
+        // Configurar observadores de UI
+        function setupUIWatchers() {
+            enforceUIVisibility();
+            setInterval(enforceUIVisibility, 500);
+            
+            const observer = new MutationObserver(() => enforceUIVisibility());
+            observer.observe(document.body, { attributes: true, childList: false, subtree: false });
+            observer.observe(document.documentElement, { attributes: true });
+        }
+        
+        // Manejar cambios de fullscreen
+        function handleFullscreenChange() {
+            setTimeout(() => {
+                enforceUIVisibility();
+                adjustVideoForScreen();
+                adjustLogoPosition();
+                adjustTimePosition();
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    enterFullscreenKiosk();
+                }
+            }, 10);
+        }
+        
+        // Detectar cambios de orientación y tamaño
+        function handleResize() {
+            adjustVideoForScreen();
+            adjustLogoPosition();
+            adjustTimePosition();
+            hideMobileUI();
+            enforceUIVisibility();
+        }
+        
+        // Inicialización completa
+        window.addEventListener('load', () => {
+            // Configurar video
+            if (videoElement) {
+                videoElement.setAttribute('autoplay', '');
+                videoElement.setAttribute('muted', '');
+                videoElement.setAttribute('loop', '');
+                videoElement.setAttribute('playsinline', '');
+                
+                adjustVideoForScreen();
+                forcePlayback();
+                
+                videoElement.addEventListener('pause', () => {
+                    setTimeout(() => {
+                        if (videoElement && videoElement.paused) {
+                            videoElement.play().catch(() => {});
+                        }
+                    }, 50);
+                });
+                
+                videoElement.addEventListener('ended', () => {
+                    videoElement.currentTime = 0;
+                    videoElement.play().catch(() => {});
+                });
+                
+                window.addEventListener('resize', handleResize);
+                window.addEventListener('orientationchange', () => setTimeout(handleResize, 50));
+            }
+            
+            // Ajustar posiciones iniciales
+            adjustLogoPosition();
+            adjustTimePosition();
+            
+            // Hora
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            // Banners
+            startBanners();
+            
+            // Fullscreen inmediato
+            enterFullscreenKiosk();
+            setTimeout(enterFullscreenKiosk, 100);
+            setTimeout(enterFullscreenKiosk, 300);
+            setTimeout(enterFullscreenKiosk, 600);
+            setTimeout(enterFullscreenKiosk, 1000);
+            
+            startFullscreenWatcher();
+            
+            // Ocultar UI del móvil
+            hideMobileUI();
+            
+            // Bloquear salidas
+            blockAllEscapeKeys();
+            blockTouchGestures();
+            
+            // Mantener pantalla activa
+            keepScreenOn();
+            
+            // Asegurar UI visible
+            setupUIWatchers();
+            
+            // Escuchar cambios
+            document.addEventListener('fullscreenchange', handleFullscreenChange);
+            document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+            document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+            
+            // Desbloquear audio al primer toque
+            const unlockAudio = () => {
+                if (videoElement && videoElement.muted) {
+                    videoElement.muted = false;
+                    videoElement.play().catch(() => {});
+                }
+                ['click', 'touchstart'].forEach(ev => {
+                    document.removeEventListener(ev, unlockAudio);
+                });
+            };
+            ['click', 'touchstart'].forEach(ev => {
+                document.addEventListener(ev, unlockAudio, { once: true });
+            });
+            
+            // Forzar sin scroll
+            window.scrollTo(0, 0);
+            document.body.style.position = 'fixed';
+            document.body.style.top = '0';
+            document.body.style.left = '0';
+            document.body.style.right = '0';
+            document.body.style.bottom = '0';
+            
+            // Reforzar cada cierto tiempo
+            setInterval(() => {
+                enforceUIVisibility();
+                window.scrollTo(0, 0);
+                adjustVideoForScreen();
+                adjustLogoPosition();
+                adjustTimePosition();
+            }, 200);
+        });
+        
+        // Fullscreen temprano
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                setTimeout(enterFullscreenKiosk, 10);
+            });
+        } else {
+            setTimeout(enterFullscreenKiosk, 10);
+        }
+        
+        // Prevenir scroll global
+        window.addEventListener('scroll', (e) => {
+            window.scrollTo(0, 0);
+            e.preventDefault();
+        });
+        
+        document.body.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+        
+        // Para iOS específico
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+            setTimeout(() => {
+                document.body.style.position = 'fixed';
+                document.body.style.top = '0';
+                document.body.style.left = '0';
+                window.scrollTo(0, 0);
+                enforceUIVisibility();
+                adjustVideoForScreen();
+                adjustLogoPosition();
+                adjustTimePosition();
+                if (videoElement && videoElement.webkitEnterFullscreen) {
+                    try { videoElement.webkitEnterFullscreen(); } catch(e) {}
+                }
+            }, 100);
+        }
+        
+        console.log("Sistema activado - Logo: arriba-derecha | Reloj: abajo-izquierda");
+    </script>
+</body>
+</html>
